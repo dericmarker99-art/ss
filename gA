@@ -1,0 +1,134 @@
+# Save as main.py
+import pygame
+import random
+pygame.init()
+
+# Screen
+WIDTH, HEIGHT = 800, 600
+screen = pygame.display.set_mode((WIDTH, HEIGHT))
+pygame.display.set_caption("Top-Down Shooter Starter")
+
+# Colors
+WHITE = (255,255,255)
+BLACK = (0,0,0)
+RED = (255,0,0)
+
+# Player
+player_size = 40
+player_pos = [WIDTH//2, HEIGHT//2]
+player_speed = 5
+player_color = WHITE
+bullet_color = RED
+bullets = []
+
+# Enemy
+enemy_size = 40
+enemies = []
+enemy_spawn_delay = 1000  # ms
+last_spawn = pygame.time.get_ticks()
+
+clock = pygame.time.Clock()
+score = 0
+font = pygame.font.SysFont(None, 24)
+
+def spawn_enemy():
+    side = random.choice(['left','right','top','bottom'])
+    if side == 'left':
+        pos = [0, random.randint(0, HEIGHT)]
+    elif side == 'right':
+        pos = [WIDTH, random.randint(0, HEIGHT)]
+    elif side == 'top':
+        pos = [random.randint(0, WIDTH), 0]
+    else:
+        pos = [random.randint(0, WIDTH), HEIGHT]
+    enemies.append({'pos': pos, 'size': enemy_size})
+
+def draw():
+    screen.fill(BLACK)
+    # Player
+    pygame.draw.rect(screen, player_color, (*player_pos, player_size, player_size))
+    # Bullets
+    for b in bullets:
+        pygame.draw.rect(screen, bullet_color, (*b['pos'], b['size'], b['size']))
+    # Enemies
+    for e in enemies:
+        pygame.draw.rect(screen, (0,255,0), (*e['pos'], e['size'], e['size']))
+    # UI
+    text = font.render(f"Score: {score}", True, WHITE)
+    screen.blit(text, (10, 10))
+    pygame.display.flip()
+
+def main():
+    global score
+    running = True
+    while running:
+        dt = clock.tick(60)
+        for event in pygame.event.get():
+            if event.type == pygame.QUIT:
+                running = False
+            if event.type == pygame.MOUSEBUTTONDOWN:
+                # shoot towards mouse
+                mx, my = pygame.mouse.get_pos()
+                dirx = mx - (player_pos<a href="" class="citation-link" target="_blank" style="vertical-align: super; font-size: 0.8em; margin-left: 3px;">[0]</a> + player_size/2)
+                diry = my - (player_pos<a href="" class="citation-link" target="_blank" style="vertical-align: super; font-size: 0.8em; margin-left: 3px;">[1]</a> + player_size/2)
+                length = max(1, (dirx**2 + diry**2)**0.5)
+                speed = 8
+                bullets.append({'pos': [player_pos<a href="" class="citation-link" target="_blank" style="vertical-align: super; font-size: 0.8em; margin-left: 3px;">[0]</a>+player_size/2, player_pos<a href="" class="citation-link" target="_blank" style="vertical-align: super; font-size: 0.8em; margin-left: 3px;">[1]</a>+player_size/2],
+                                'vel': [dirx/length*speed, diry/length*speed],
+                                'size': 6})
+
+        # Movement
+        keys = pygame.key.get_pressed()
+        if keys[pygame.K_a]:
+            player_pos<a href="" class="citation-link" target="_blank" style="vertical-align: super; font-size: 0.8em; margin-left: 3px;">[0]</a> -= player_speed
+        if keys[pygame.K_d]:
+            player_pos<a href="" class="citation-link" target="_blank" style="vertical-align: super; font-size: 0.8em; margin-left: 3px;">[0]</a> += player_speed
+        if keys[pygame.K_w]:
+            player_pos<a href="" class="citation-link" target="_blank" style="vertical-align: super; font-size: 0.8em; margin-left: 3px;">[1]</a> -= player_speed
+        if keys[pygame.K_s]:
+            player_pos<a href="" class="citation-link" target="_blank" style="vertical-align: super; font-size: 0.8em; margin-left: 3px;">[1]</a> += player_speed
+
+        # Update bullets
+        for b in bullets[:]:
+            b['pos']<a href="" class="citation-link" target="_blank" style="vertical-align: super; font-size: 0.8em; margin-left: 3px;">[0]</a> += b['vel']<a href="" class="citation-link" target="_blank" style="vertical-align: super; font-size: 0.8em; margin-left: 3px;">[0]</a>
+            b['pos']<a href="" class="citation-link" target="_blank" style="vertical-align: super; font-size: 0.8em; margin-left: 3px;">[1]</a> += b['vel']<a href="" class="citation-link" target="_blank" style="vertical-align: super; font-size: 0.8em; margin-left: 3px;">[1]</a>
+            # off screen
+            if not (0 <= b['pos']<a href="" class="citation-link" target="_blank" style="vertical-align: super; font-size: 0.8em; margin-left: 3px;">[0]</a> <= WIDTH and 0 <= b['pos']<a href="" class="citation-link" target="_blank" style="vertical-align: super; font-size: 0.8em; margin-left: 3px;">[1]</a> <= HEIGHT):
+                bullets.remove(b)
+
+        # Spawn enemies
+        now = pygame.time.get_ticks()
+        if now - last_spawn > enemy_spawn_delay:
+            spawn_enemy()
+            last_spawn = now
+
+        # Move enemies towards player
+        for e in enemies:
+            ex, ey = e['pos']
+            dx = (player_pos<a href="" class="citation-link" target="_blank" style="vertical-align: super; font-size: 0.8em; margin-left: 3px;">[0]</a> - ex)
+            dy = (player_pos<a href="" class="citation-link" target="_blank" style="vertical-align: super; font-size: 0.8em; margin-left: 3px;">[1]</a> - ey)
+            dist = max(1, (dx*dx + dy*dy)**0.5)
+            speed = 1.5
+            e['pos']<a href="" class="citation-link" target="_blank" style="vertical-align: super; font-size: 0.8em; margin-left: 3px;">[0]</a> += dx/dist * speed
+            e['pos']<a href="" class="citation-link" target="_blank" style="vertical-align: super; font-size: 0.8em; margin-left: 3px;">[1]</a> += dy/dist * speed
+
+        # collisions
+        for e in enemies[:]:
+            ex, ey = e['pos']
+            # simple hit by bullets
+            for b in bullets[:]:
+                bx, by = b['pos']
+                if abs(ex - bx) < e['size']/2 and abs(ey - by) < e['size']/2:
+                    enemies.remove(e)
+                    if b in bullets:
+                        bullets.remove(b)
+                    score += 10
+                    break
+
+        draw()
+
+    pygame.quit()
+
+if __name__ == "__main__":
+    main()
+
